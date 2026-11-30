@@ -498,4 +498,54 @@ namespace PKSim.Infrastructure
          A.CallTo(() => _templateDownloader.DownloadAsync(_source.Uri, A<string>._, true)).MustHaveHappened();
       }
    }
+
+   public abstract class concern_for_RemoteTemplateRepository_with_a_template_in_a_folder_below_the_version : concern_for_RemoteTemplateRepository_with_template_sources
+   {
+      protected const string URL = "https://raw.githubusercontent.com/Company/Expression-Profiles/v1.3/CYP3A4/Human_Default.json";
+      protected RemoteTemplate _template;
+
+      protected override async Task Context()
+      {
+         await base.Context();
+         _sourceSummary.Templates = new[] {new RemoteTemplate {Name = "CYP3A4", Type = TemplateType.ExpressionProfile, Url = URL}};
+         writeSummary(_sourceSummaryPath, _sourceSummary);
+         _template = sut.TemplateBy(TemplateType.ExpressionProfile, "CYP3A4");
+      }
+   }
+
+   public class When_a_template_of_an_additional_source_is_located_in_a_folder_below_the_version_on_github : concern_for_RemoteTemplateRepository_with_a_template_in_a_folder_below_the_version
+   {
+      [Observation]
+      public void should_read_the_version_from_the_url()
+      {
+         _template.Version.ShouldBeEqualTo("1.3");
+      }
+
+      [Observation]
+      public void should_point_to_the_tagged_repository()
+      {
+         _template.RepositoryUrl.ShouldBeEqualTo("https://github.com/Company/Expression-Profiles/tree/v1.3/");
+      }
+   }
+
+   public class When_loading_a_template_located_in_a_folder_below_the_version_that_was_downloaded_before : concern_for_RemoteTemplateRepository_with_a_template_in_a_folder_below_the_version
+   {
+      private string _cachedFile;
+
+      protected override async Task Context()
+      {
+         await base.Context();
+         _cachedFile = cachedFileFor("1.3", URL);
+         createCachedFile(_cachedFile);
+      }
+
+      protected override Task Because() => sut.LoadTemplateAsync<ExpressionProfile>(_template);
+
+      [Observation]
+      public void should_load_the_template_from_the_cache_without_downloading_it_again()
+      {
+         A.CallTo(() => _templateDownloader.DownloadAsync(A<Uri>._, A<string>._, A<bool>._)).MustNotHaveHappened();
+         A.CallTo(() => _snapshotTask.LoadModelFromProjectFileAsync<ExpressionProfile>(_cachedFile, PKSimBuildingBlockType.ExpressionProfile, "CYP3A4")).MustHaveHappened();
+      }
+   }
 }

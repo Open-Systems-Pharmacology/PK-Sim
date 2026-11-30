@@ -273,8 +273,9 @@ namespace PKSim.Infrastructure.ORM.Repositories
          if (string.IsNullOrEmpty(url))
             return invalidUrl;
 
-         //a Url looks like so (5 segments, 1, 2 and 3 of interest for our use case)
+         //a Url looks like so (segments 1, 2 and 3 of interest for our use case). The file may be in a folder below the version
          //https://raw.githubusercontent.com/Open-Systems-Pharmacology/Rifampicin-Model/v1.1/Rifampicin-Model.json
+         //https://raw.githubusercontent.com/Company/Expression-Profiles/v1.0/CYP3A4/Human_Default.json
          //and we want to create something like this
          //https://github.com/Open-Systems-Pharmacology/Rifampicin-Model/tree/v1.1
 
@@ -286,7 +287,7 @@ namespace PKSim.Infrastructure.ORM.Repositories
 
          var segments = uri.Segments;
          //The url does not respect the expected format. Returned the default raw url
-         if (segments.Length != 5)
+         if (segments.Length < 5)
             return invalidUrl;
 
          var versionSegment = segments[3];
