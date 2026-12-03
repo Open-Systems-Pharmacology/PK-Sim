@@ -40,6 +40,7 @@ namespace PKSim.UI.Views
          _toolTipCreator = toolTipCreator;
          gridViewTemplateSources.AllowsFiltering = false;
          gridViewTemplateSources.EditorShowMode = EditorShowMode.Default;
+         gridViewTemplateSources.VertScrollVisibility = ScrollVisibility.Never;
          _templateSourceBinder = new GridViewBinder<TemplateSourceDTO>(gridViewTemplateSources);
          cbDefaultSpecies.Properties.SmallImages = _imageListRetriever.AllImages16x16;
          cbDefaultSpecies.Properties.LargeImages = _imageListRetriever.AllImages32x32;
@@ -168,6 +169,7 @@ namespace PKSim.UI.Views
             .WithShowButton(ShowButtonModeEnum.ShowAlways);
 
          _templateSourceBinder.Changed += NotifyViewChanged;
+         gridViewTemplateSources.RowCountChanged += (o, e) => OnEvent(adjustTemplateSourcesHeight);
 
          urlRepository.ButtonClick += (o, e) => OnEvent(() => templateSourceButtonClick(o, e));
          btnAddTemplateSource.Click += (o, e) => OnEvent(_presenter.AddTemplateSource);
@@ -225,7 +227,10 @@ namespace PKSim.UI.Views
       {
          _screenBinder.BindToSource(userSettingsDTO);
          _templateSourceBinder.BindToSource(userSettingsDTO.TemplateSources);
+         adjustTemplateSourcesHeight();
       }
+
+      private void adjustTemplateSourcesHeight() => layoutItemTemplateSources.AdjustControlHeight(gridViewTemplateSources.OptimalHeight, layoutControlUserConfig);
 
       public void RefreshAllIndividualList()
       {
