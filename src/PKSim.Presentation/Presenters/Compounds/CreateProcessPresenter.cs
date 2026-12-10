@@ -41,6 +41,7 @@ namespace PKSim.Presentation.Presenters.Compounds
       private IList<CompoundProcess> _processTemplates;
       protected TProcess _createdProcess;
       protected Compound _compound;
+      private Species _selectedSpecies;
       public bool IsLatched { get; set; }
       public CompoundProcessDTO SelectedProcessTemplate { get; set; }
 
@@ -110,12 +111,17 @@ namespace PKSim.Presentation.Presenters.Compounds
          //changing process type disables the effect of all previous commands, so clear the macro command
          //first to avoid blowing up the history
          clearCommands();
+         //a species independent process has no species: keep the last one selected in case the user switches back
+         _selectedSpecies = _createdProcess.Species ?? _selectedSpecies;
          _createdProcess = createProcessFromTemplate(compoundProcessDTO.Process);
-         AddCommand(_compoundProcessTask.SetSpeciesForProcess(_createdProcess, _createdProcess.Species));
+         AddCommand(_compoundProcessTask.SetSpeciesForProcess(_createdProcess, speciesFor(_createdProcess)));
 
          Rebind(_createdProcess, _compound);
          bindProcessParameters(_createdProcess);
       }
+
+      private Species speciesFor(TProcess process) =>
+         process.IsAnImplementationOf<ISpeciesDependentCompoundProcess>() ? _selectedSpecies ?? process.Species : process.Species;
 
       public IEnumerable<Species> AllSpecies()
       {
