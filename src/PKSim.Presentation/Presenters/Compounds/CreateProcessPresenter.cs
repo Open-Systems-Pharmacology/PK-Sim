@@ -111,8 +111,6 @@ namespace PKSim.Presentation.Presenters.Compounds
          //changing process type disables the effect of all previous commands, so clear the macro command
          //first to avoid blowing up the history
          clearCommands();
-         //a species independent process has no species: keep the last one selected in case the user switches back
-         _selectedSpecies = _createdProcess.Species ?? _selectedSpecies;
          _createdProcess = createProcessFromTemplate(compoundProcessDTO.Process);
          AddCommand(_compoundProcessTask.SetSpeciesForProcess(_createdProcess, speciesFor(_createdProcess)));
 
@@ -130,6 +128,7 @@ namespace PKSim.Presentation.Presenters.Compounds
 
       public void SpeciesChanged(Species newSpecies)
       {
+         _selectedSpecies = newSpecies;
          AddCommand(_compoundProcessTask.SetSpeciesForProcess(_createdProcess, newSpecies));
          _parametersPresenter.RefreshParameters();
       }
