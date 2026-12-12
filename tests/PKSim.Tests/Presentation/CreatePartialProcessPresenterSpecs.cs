@@ -99,4 +99,89 @@ namespace PKSim.Presentation
          _enzymaticPartialProcessDTO.Metabolite.ShouldBeEqualTo(_template1.MetaboliteName);
       }
    }
+
+   public abstract class concern_for_CreatePartialProcessPresenter_with_species_dependent_templates : concern_for_CreatePartialProcessPresenter
+   {
+      protected Species _human;
+      protected Species _dog;
+      protected Species _rat;
+      protected EnzymaticProcessWithSpecies _speciesDependentTemplate1;
+      protected EnzymaticProcessWithSpecies _speciesDependentTemplate2;
+      protected EnzymaticProcess _speciesIndependentTemplate;
+      protected PartialProcessDTO _speciesDependentProcess2DTO;
+      protected PartialProcessDTO _speciesIndependentProcessDTO;
+
+      protected override void Context()
+      {
+         base.Context();
+         _human = new Species().WithName("Human").WithId("Human");
+         _dog = new Species().WithName("Dog").WithId("Dog");
+         _rat = new Species().WithName("Rat").WithId("Rat");
+
+         _speciesDependentTemplate1 = new EnzymaticProcessWithSpecies {InternalName = "Proc1", Species = _human};
+         _speciesDependentTemplate2 = new EnzymaticProcessWithSpecies {InternalName = "Proc2", Species = _dog};
+         _speciesIndependentTemplate = new EnzymaticProcess {InternalName = "Proc3"};
+         var templates = new[] {_speciesDependentTemplate1, _speciesDependentTemplate2, _speciesIndependentTemplate};
+         _allProcessTemplates.AddRange(templates);
+
+         _speciesDependentProcess2DTO = new PartialProcessDTO(_speciesDependentTemplate2);
+         _speciesIndependentProcessDTO = new PartialProcessDTO(_speciesIndependentTemplate);
+
+         foreach (var template in templates)
+         {
+            var dto = new PartialProcessDTO(template);
+            A.CallTo(() => _compoundProcessTask.CreateProcessFromTemplate(A<CompoundProcess>.That.IsSameAs(template), _compound)).Returns(template);
+            A.CallTo(() => _processMapper.MapFrom(A<CompoundProcess>.That.IsSameAs(template))).Returns(dto);
+            A.CallTo(() => _partialProcessMapper.MapFrom(A<PartialProcess>.That.IsSameAs(template), _compound)).Returns(dto);
+         }
+
+         A.CallTo(() => _compoundProcessTask.SetSpeciesForProcess(A<CompoundProcess>._, A<Species>._))
+            .Invokes(x => x.GetArgument<CompoundProcess>(0).Species = x.GetArgument<Species>(1));
+
+         sut.CreateProcess(_compound, _allProcessTemplates);
+      }
+   }
+
+   public class When_changing_the_process_type_after_a_species_was_selected : concern_for_CreatePartialProcessPresenter_with_species_dependent_templates
+   {
+      protected override void Context()
+      {
+         base.Context();
+         sut.SpeciesChanged(_rat);
+      }
+
+      protected override void Because() => sut.ChangeProcessType(_speciesDependentProcess2DTO);
+
+      [Observation]
+      public void should_keep_the_species_selected_by_the_user() => _speciesDependentTemplate2.Species.ShouldBeEqualTo(_rat);
+   }
+
+   public class When_changing_the_process_type_to_a_species_independent_process_and_back_after_a_species_was_selected : concern_for_CreatePartialProcessPresenter_with_species_dependent_templates
+   {
+      protected override void Context()
+      {
+         base.Context();
+         sut.SpeciesChanged(_rat);
+      }
+
+      protected override void Because()
+      {
+         sut.ChangeProcessType(_speciesIndependentProcessDTO);
+         sut.ChangeProcessType(_speciesDependentProcess2DTO);
+      }
+
+      [Observation]
+      public void should_not_set_a_species_in_the_species_independent_process() => _speciesIndependentTemplate.Species.ShouldBeNull();
+
+      [Observation]
+      public void should_keep_the_species_selected_by_the_user() => _speciesDependentTemplate2.Species.ShouldBeEqualTo(_rat);
+   }
+
+   public class When_changing_the_process_type_without_having_selected_a_species : concern_for_CreatePartialProcessPresenter_with_species_dependent_templates
+   {
+      protected override void Because() => sut.ChangeProcessType(_speciesDependentProcess2DTO);
+
+      [Observation]
+      public void should_use_the_default_species_of_the_selected_process_type() => _speciesDependentTemplate2.Species.ShouldBeEqualTo(_dog);
+   }
 }
