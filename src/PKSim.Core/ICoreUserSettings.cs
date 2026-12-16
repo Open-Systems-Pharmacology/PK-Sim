@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using PKSim.Core.Model;
 using OSPSuite.Core.Domain;
 
@@ -63,5 +64,13 @@ namespace PKSim.Core
       ///    is available for selection as user defined variability. Default is <c>false</c>
       /// </summary>
       bool ShowAllVariableParametersInUserDefinedVariability { get; set; }
+
+      IReadOnlyList<TemplateSource> TemplateSources { get; }
+
+      void AddTemplateSource(TemplateSource templateSource);
+
+      void RemoveTemplateSource(TemplateSource templateSource);
+
+      void ClearTemplateSources();
    }
 }
